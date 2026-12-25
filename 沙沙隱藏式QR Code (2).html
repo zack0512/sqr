@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>沙沙隱藏式QR Code | 純正放射狀加密專屬碼</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200 relative overflow-x-hidden">
+  <!-- 背景微光裝飾 -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[38rem] h-[38rem] bg-cyan-600/15 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 -right-32 w-80 h-80 bg-indigo-500/15 rounded-full blur-3xl"></div>
+    <div class="absolute -bottom-32 -left-24 w-96 h-96 bg-fuchsia-600/15 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- 頂部訊息通知 (Toast) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 主容器 -->
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <!-- 品牌標題區 -->
+    <header class="text-center mb-8 sm:mb-10">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 text-xs sm:text-sm font-medium mb-4">
+        <i data-lucide="radar" class="w-4 h-4"></i>
+        <span>Polar Radial Code · 純正放射狀 · 純前端離線運算</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-indigo-200 bg-clip-text text-transparent">
+        沙沙隱藏式QR Code
+      </h1>
+      <p class="mt-3 text-sm sm:text-base text-slate-400 max-w-xl mx-auto leading-relaxed">
+        捨棄傳統方塊，以 <span class="text-cyan-300 font-medium">AES-256-GCM</span> 加密並編碼成專屬放射狀圖騰，一般相機完全無法辨識，只有你的網站看得懂。
+      </p>
+    </header>
+
+    <!-- 主要功能卡片 -->
+    <section class="bg-slate-900/75 backdrop-blur-xl border border-slate-800/80 rounded-3xl shadow-2xl shadow-black/60 overflow-hidden">
+      <!-- 分頁切換 Tabs -->
+      <div class="p-2 bg-slate-950/60 border-b border-slate-800/80 grid grid-cols-2 gap-2" role="tablist" aria-label="功能切換">
+        <button
+          id="tab-encrypt"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-sm sm:text-base font-semibold transition-all duration-200 bg-cyan-600 text-white shadow-lg shadow-cyan-900/40"
+        >
+          <i data-lucide="lock" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          <span>加密生成</span>
+        </button>
+        <button
+          id="tab-decrypt"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-sm sm:text-base font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+        >
+          <i data-lucide="scan-line" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          <span>解密解讀</span>
+        </button>
+      </div>
+
+      <!-- 內容區 -->
+      <div class="p-5 sm:p-8">
+        <!-- ==================== 1. 加密生成分頁 ==================== -->
+        <div id="panel-encrypt" role="tabpanel" class="space-y-6">
+          <!-- 秘密訊息輸入 -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="encrypt-message" class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                <i data-lucide="message-square-lock" class="w-4 h-4 text-cyan-400"></i>
+                秘密訊息
+              </label>
+              <span id="message-char-count" class="text-xs text-slate-500">0 字元</span>
+            </div>
+            <textarea
+              id="encrypt-message"
+              rows="4"
+              placeholder="輸入只有自己能看的文字、備忘錄、暗號或網址..."
+              class="w-full rounded-2xl bg-slate-950/70 border border-slate-700/80 px-4 py-3 text-sm sm:text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/70 focus:border-cyan-500 transition resize-y"
+            ></textarea>
+            <p class="mt-1.5 text-xs text-slate-500">建議訊息維持在 300 字元內，以確保放射狀環帶清晰且好辨識。</p>
+          </div>
+
+          <!-- 專屬密鑰輸入 -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label for="encrypt-key" class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                <i data-lucide="key-round" class="w-4 h-4 text-indigo-400"></i>
+                專屬密鑰 / 密碼
+              </label>
+              <button
+                id="btn-generate-key"
+                type="button"
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 hover:text-cyan-200 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-xl px-3 py-1.5 transition"
+              >
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                隨機產生強密鑰
+              </button>
+            </div>
+            <div class="relative">
+              <input
+                id="encrypt-key"
+                type="password"
+                autocomplete="new-password"
+                placeholder="輸入或產生一組專屬密碼（請務必牢記！）"
+                class="w-full rounded-2xl bg-slate-950/70 border border-slate-700/80 pl-4 pr-12 py-3 text-sm sm:text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/70 focus:border-cyan-500 transition"
+              />
+              <button
+                id="btn-toggle-encrypt-key"
+                type="button"
+                aria-label="顯示或隱藏密鑰"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 transition"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 配色主題選擇 -->
+          <div class="rounded-2xl bg-slate-950/60 border border-slate-800/80 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                <i data-lucide="palette" class="w-4 h-4 text-cyan-400"></i>
+                放射狀圖騰配色主題
+              </span>
+              <span class="text-xs text-slate-500">點擊即時切換預覽</span>
+            </div>
+            <div id="theme-group" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button
+                type="button"
+                data-theme="neon-cyan"
+                class="theme-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold border border-cyan-400 bg-cyan-500/15 text-cyan-200 transition"
+              >
+                <span class="w-3.5 h-3.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+                霓虹青
+              </button>
+              <button
+                type="button"
+                data-theme="cyber-purple"
+                class="theme-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900 text-slate-300 hover:border-fuchsia-500/60 transition"
+              >
+                <span class="w-3.5 h-3.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]"></span>
+                賽博紫
+              </button>
+              <button
+                type="button"
+                data-theme="minimal-bw"
+                class="theme-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-400 transition"
+              >
+                <span class="w-3.5 h-3.5 rounded-full bg-slate-100 border border-slate-400"></span>
+                極簡黑白
+              </button>
+              <button
+                type="button"
+                data-theme="amber-gold"
+                class="theme-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900 text-slate-300 hover:border-amber-500/60 transition"
+              >
+                <span class="w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+                琥珀金
+              </button>
+            </div>
+          </div>
+
+          <!-- 生成按鈕 -->
+          <button
+            id="btn-encrypt"
+            type="button"
+            class="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl font-semibold text-white bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 active:scale-[0.99] shadow-lg shadow-cyan-900/40 transition-all"
+          >
+            <i data-lucide="disc" class="w-5 h-5"></i>
+            <span>生成放射狀專屬碼</span>
+          </button>
+
+          <!-- 加密結果區 -->
+          <div id="encrypt-result-area" class="hidden pt-6 border-t border-slate-800/80 space-y-6">
+            <div class="flex flex-col md:flex-row items-center gap-6 bg-slate-950/70 border border-slate-800 rounded-3xl p-5 sm:p-6">
+              <!-- 高解析度 Canvas 預覽 -->
+              <div class="shrink-0 p-2 rounded-3xl border border-slate-800 bg-black/40 shadow-2xl shadow-cyan-950/40">
+                <canvas id="radial-canvas" class="w-60 h-60 sm:w-64 sm:h-64 max-w-full h-auto rounded-2xl block"></canvas>
+              </div>
+
+              <!-- 資訊與按鈕 -->
+              <div class="w-full min-w-0 space-y-4">
+                <div>
+                  <h3 class="text-base font-semibold text-emerald-300 flex items-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    沙沙放射狀專屬碼已生成
+                  </h3>
+                  <p id="radial-stats" class="text-xs sm:text-sm text-slate-400 mt-1">
+                    共 -- 圈環帶 · 每圈 48 扇區 · AES-256-GCM 加密
+                  </p>
+                </div>
+
+                <!-- 備用密文預覽 -->
+                <div>
+                  <label for="cipher-preview" class="block text-xs font-medium text-slate-400 mb-1.5">備用密文（SASHA: 格式）</label>
+                  <textarea
+                    id="cipher-preview"
+                    rows="3"
+                    readonly
+                    class="w-full rounded-xl bg-slate-900 border border-slate-700/80 px-3 py-2 text-xs font-mono text-cyan-200 break-all focus:outline-none"
+                  ></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    id="btn-download-png"
+                    type="button"
+                    class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium bg-cyan-600 hover:bg-cyan-500 text-white transition"
+                  >
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    下載高解析度 PNG
+                  </button>
+                  <button
+                    id="btn-copy-cipher"
+                    type="button"
+                    class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition"
+                  >
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    複製備用密文
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 2. 解密解讀分頁 ==================== -->
+        <div id="panel-decrypt" role="tabpanel" class="hidden space-y-6">
+          <!-- 解密模式切換 -->
+          <div class="grid grid-cols-3 gap-2 p-1.5 bg-slate-950/70 border border-slate-800/80 rounded-2xl" role="tablist" aria-label="解密方式切換">
+            <button
+              id="btn-mode-camera"
+              type="button"
+              class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cyan-600 text-white shadow-md shadow-cyan-900/40"
+            >
+              <i data-lucide="camera" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">即時相機掃描</span>
+            </button>
+            <button
+              id="btn-mode-upload"
+              type="button"
+              class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+            >
+              <i data-lucide="image-up" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">上傳圖片解析</span>
+            </button>
+            <button
+              id="btn-mode-paste"
+              type="button"
+              class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+            >
+              <i data-lucide="clipboard-paste" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">貼上 SASHA: 密文</span>
+            </button>
+          </div>
+
+          <!-- 方式一：即時相機掃描 -->
+          <div id="decrypt-mode-camera" class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                <i data-lucide="scan" class="w-4 h-4 text-cyan-400"></i>
+                對準放射狀圖騰與 12 點鐘方向三角標記
+              </span>
+              <span id="camera-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                相機未開啟
+              </span>
+            </div>
+
+            <!-- 正方形即時預覽與 SVG 準星疊加層 -->
+            <div class="relative w-full max-w-sm mx-auto aspect-square rounded-3xl overflow-hidden bg-slate-950 border border-slate-700/80 shadow-2xl shadow-black/60">
+              <video
+                id="camera-video"
+                autoplay
+                playsinline
+                muted
+                class="w-full h-full object-cover hidden"
+              ></video>
+
+              <!-- 待機提示 -->
+              <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-slate-400">
+                <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-300">
+                  <i data-lucide="camera" class="w-8 h-8"></i>
+                </div>
+                <p class="text-sm font-medium text-slate-200">點擊下方「開啟相機」開始掃描</p>
+                <p class="text-xs text-slate-500">請將放射狀專屬碼置於圓形虛線框內，並讓頂部三角標記朝上（12 點鐘方向）</p>
+              </div>
+
+              <!-- SVG 準星引導層 -->
+              <svg
+                id="camera-reticle"
+                viewBox="0 0 900 900"
+                class="pointer-events-none absolute inset-0 w-full h-full"
+                aria-hidden="true"
+              >
+                <defs>
+                  <filter id="reticle-glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <!-- 外圍資料環帶引導虛線圈 (對應 RING_END_MAX = 416) -->
+                <circle
+                  cx="450"
+                  cy="450"
+                  r="416"
+                  fill="none"
+                  stroke="rgba(34, 211, 238, 0.85)"
+                  stroke-width="4"
+                  stroke-dasharray="16 12"
+                  filter="url(#reticle-glow)"
+                />
+                <!-- 內圈定位靶引導圈 (對應中心 98) -->
+                <circle
+                  cx="450"
+                  cy="450"
+                  r="98"
+                  fill="none"
+                  stroke="rgba(34, 211, 238, 0.55)"
+                  stroke-width="3"
+                  stroke-dasharray="8 8"
+                />
+                <!-- 12 點鐘方向三角校準缺口 -->
+                <polygon
+                  points="450,34 434,12 466,12"
+                  fill="#22d3ee"
+                  filter="url(#reticle-glow)"
+                />
+              </svg>
+            </div>
+
+            <!-- 相機錯誤或狀態提示 -->
+            <div id="camera-message" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs sm:text-sm text-amber-200 flex items-start gap-2.5">
+              <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+              <span id="camera-message-text"></span>
+            </div>
+
+            <!-- 相機控制按鈕 -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <button
+                id="btn-toggle-camera"
+                type="button"
+                class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition"
+              >
+                <i data-lucide="video" class="w-4 h-4"></i>
+                <span id="btn-toggle-camera-text">開啟相機</span>
+              </button>
+              <button
+                id="btn-switch-camera"
+                type="button"
+                disabled
+                class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-100 border border-slate-700 transition"
+              >
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>切換鏡頭</span>
+              </button>
+              <button
+                id="btn-capture-decode"
+                type="button"
+                disabled
+                class="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition"
+              >
+                <i data-lucide="aperture" class="w-4 h-4"></i>
+                <span>擷取並解讀</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 方式二：上傳放射狀專屬碼圖片 -->
+          <div id="decrypt-mode-upload" class="hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                <i data-lucide="image-up" class="w-4 h-4 text-cyan-400"></i>
+                上傳放射狀專屬碼圖片（PNG / JPG）
+              </span>
+            </div>
+
+            <div
+              id="drop-zone"
+              class="rounded-2xl border-2 border-dashed border-slate-700/80 hover:border-cyan-500/70 bg-slate-950/50 p-6 text-center transition cursor-pointer"
+            >
+              <input id="radial-file-input" type="file" accept="image/*" class="hidden" />
+              <div class="flex flex-col items-center gap-2">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-300">
+                  <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-medium text-slate-200">點擊選擇或拖曳「沙沙放射狀專屬碼」圖片至此</p>
+                <p class="text-xs text-slate-500">系統將從中心點自動取樣各圈扇區亮度並還原密文</p>
+              </div>
+            </div>
+
+            <!-- 圖片解碼狀態與縮圖 -->
+            <div id="uploaded-preview-box" class="hidden flex items-center gap-4 p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
+              <canvas id="decode-preview-canvas" class="w-16 h-16 rounded-xl bg-black shrink-0 border border-slate-700"></canvas>
+              <div class="min-w-0 flex-1">
+                <p id="uploaded-file-name" class="text-sm font-medium text-slate-200 truncate">已載入圖片</p>
+                <p id="uploaded-decode-status" class="text-xs text-cyan-300 mt-0.5">等待解析...</p>
+              </div>
+              <button
+                id="btn-clear-image"
+                type="button"
+                class="text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition shrink-0"
+              >
+                清除
+              </button>
+            </div>
+          </div>
+
+          <!-- 方式三：手動貼上備用密文 -->
+          <div id="decrypt-mode-paste" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+              <label for="decrypt-cipher" class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                <i data-lucide="clipboard-paste" class="w-4 h-4 text-indigo-400"></i>
+                貼上 SASHA: 備用密文
+              </label>
+              <button
+                id="btn-clear-cipher"
+                type="button"
+                class="text-xs text-slate-400 hover:text-slate-200 transition"
+              >
+                清除
+              </button>
+            </div>
+            <textarea
+              id="decrypt-cipher"
+              rows="3"
+              placeholder="掃描或上傳圖片成功解析後會自動填入，或手動貼上 SASHA:..."
+              class="w-full rounded-2xl bg-slate-950/70 border border-slate-700/80 px-4 py-3 text-xs sm:text-sm font-mono text-cyan-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/70 focus:border-cyan-500 transition break-all"
+            ></textarea>
+          </div>
+
+          <!-- 解密金鑰輸入 -->
+          <div>
+            <label for="decrypt-key" class="block text-sm font-medium text-slate-200 mb-2 flex items-center gap-2">
+              <i data-lucide="key-round" class="w-4 h-4 text-indigo-400"></i>
+              專屬密鑰 / 密碼
+            </label>
+            <div class="relative">
+              <input
+                id="decrypt-key"
+                type="password"
+                autocomplete="current-password"
+                placeholder="輸入加密時使用的專屬密鑰"
+                class="w-full rounded-2xl bg-slate-950/70 border border-slate-700/80 pl-4 pr-12 py-3 text-sm sm:text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/70 focus:border-cyan-500 transition"
+              />
+              <button
+                id="btn-toggle-decrypt-key"
+                type="button"
+                aria-label="顯示或隱藏密鑰"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 transition"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 解密按鈕 -->
+          <button
+            id="btn-decrypt"
+            type="button"
+            class="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl font-semibold text-white bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 active:scale-[0.99] shadow-lg shadow-indigo-900/40 transition-all"
+          >
+            <i data-lucide="unlock" class="w-5 h-5"></i>
+            <span>立即解密</span>
+          </button>
+
+          <!-- 解密錯誤訊息 -->
+          <div id="decrypt-error" class="hidden rounded-2xl bg-rose-500/10 border border-rose-500/30 p-4 flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
+            <div class="text-sm text-rose-200" id="decrypt-error-text"></div>
+          </div>
+
+          <!-- 解密成功結果 -->
+          <div id="decrypt-result-area" class="hidden rounded-3xl bg-emerald-500/10 border border-emerald-500/30 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-semibold text-emerald-300 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+                解密成功！原始內容如下
+              </h3>
+              <button
+                id="btn-copy-plaintext"
+                type="button"
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/30 transition"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                複製內容
+              </button>
+            </div>
+            <div
+              id="decrypt-output"
+              class="w-full rounded-2xl bg-slate-950/80 border border-emerald-500/20 p-4 text-sm sm:text-base text-slate-100 whitespace-pre-wrap break-words leading-relaxed"
+            ></div>
+            <div id="decrypt-url-hint" class="hidden rounded-2xl bg-slate-900/90 border border-slate-700 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-300 min-w-0">
+                <i data-lucide="external-link" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                <span class="truncate">偵測到安全網址連結，請確認信任來源後再開啟</span>
+              </div>
+              <a
+                id="decrypt-url-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white transition shrink-0"
+              >
+                前往連結
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-8 text-center text-xs text-slate-600">
+      沙沙隱藏式QR Code · Polar Radial Code · 100% 本地離線安全加解密
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 常數與放射狀幾何參數（編碼與解碼必須完全一致）
+    // =========================================================================
+    const CIPHER_PREFIX = 'SASHA:';
+    const PBKDF2_ITERATIONS = 100000;
+    const SALT_LENGTH = 16; // bytes
+    const IV_LENGTH = 12;   // bytes
+
+    const CANVAS_SIZE = 900;
+    const CENTER = CANVAS_SIZE / 2;
+    const SECTORS_PER_RING = 48; // 每圈 48 個扇區 (每格 7.5 度)
+    const RING_START_RADIUS = 132; // 資料環帶起始半徑
+    const RING_END_MAX = 416;      // 資料環帶最大外半徑
+    const HEADER_BYTES = 3;        // 2-byte 長度 + 1-byte XOR 校驗和
+
+    // 配色主題定義
+    const THEMES = {
+      'neon-cyan': {
+        bg: '#020617',
+        bit1: '#22d3ee',
+        bit0: '#0f172a',
+        ringGuide: 'rgba(34, 211, 238, 0.14)',
+        accent: '#67e8f9',
+        glow: '#06b6d4'
+      },
+      'cyber-purple': {
+        bg: '#090214',
+        bit1: '#e879f9',
+        bit0: '#1e1033',
+        ringGuide: 'rgba(232, 121, 249, 0.14)',
+        accent: '#f0abfc',
+        glow: '#c026d3'
+      },
+      'minimal-bw': {
+        bg: '#0a0a0a',
+        bit1: '#f8fafc',
+        bit0: '#1e293b',
+        ringGuide: 'rgba(248, 250, 252, 0.14)',
+        accent: '#ffffff',
+        glow: '#cbd5e1'
+      },
+      'amber-gold': {
+        bg: '#0c0802',
+        bit1: '#fbbf24',
+        bit0: '#271c08',
+        ringGuide: 'rgba(251, 191, 36, 0.14)',
+        accent: '#fde68a',
+        glow: '#d97706'
+      }
+    };
+
+    let currentTheme = 'neon-cyan';
+    let lastCipherBytes = null;
+    let lastCipherText = '';
+    let cameraStream = null;
+    let currentFacingMode = 'environment';
+    let currentDecryptMode = 'camera';
+
+    // =========================================================================
+    // DOM 元素參考
+    // =========================================================================
+    const el = {
+      tabEncrypt: document.getElementById('tab-encrypt'),
+      tabDecrypt: document.getElementById('tab-decrypt'),
+      panelEncrypt: document.getElementById('panel-encrypt'),
+      panelDecrypt: document.getElementById('panel-decrypt'),
+
+      encryptMessage: document.getElementById('encrypt-message'),
+      messageCharCount: document.getElementById('message-char-count'),
+      encryptKey: document.getElementById('encrypt-key'),
+      btnGenerateKey: document.getElementById('btn-generate-key'),
+      btnToggleEncryptKey: document.getElementById('btn-toggle-encrypt-key'),
+      themeGroup: document.getElementById('theme-group'),
+      btnEncrypt: document.getElementById('btn-encrypt'),
+
+      encryptResultArea: document.getElementById('encrypt-result-area'),
+      radialCanvas: document.getElementById('radial-canvas'),
+      radialStats: document.getElementById('radial-stats'),
+      cipherPreview: document.getElementById('cipher-preview'),
+      btnDownloadPng: document.getElementById('btn-download-png'),
+      btnCopyCipher: document.getElementById('btn-copy-cipher'),
+
+      btnModeCamera: document.getElementById('btn-mode-camera'),
+      btnModeUpload: document.getElementById('btn-mode-upload'),
+      btnModePaste: document.getElementById('btn-mode-paste'),
+      decryptModeCamera: document.getElementById('decrypt-mode-camera'),
+      decryptModeUpload: document.getElementById('decrypt-mode-upload'),
+      decryptModePaste: document.getElementById('decrypt-mode-paste'),
+
+      cameraVideo: document.getElementById('camera-video'),
+      cameraPlaceholder: document.getElementById('camera-placeholder'),
+      cameraStatusBadge: document.getElementById('camera-status-badge'),
+      cameraMessage: document.getElementById('camera-message'),
+      cameraMessageText: document.getElementById('camera-message-text'),
+      btnToggleCamera: document.getElementById('btn-toggle-camera'),
+      btnToggleCameraText: document.getElementById('btn-toggle-camera-text'),
+      btnSwitchCamera: document.getElementById('btn-switch-camera'),
+      btnCaptureDecode: document.getElementById('btn-capture-decode'),
+
+      dropZone: document.getElementById('drop-zone'),
+      radialFileInput: document.getElementById('radial-file-input'),
+      uploadedPreviewBox: document.getElementById('uploaded-preview-box'),
+      decodePreviewCanvas: document.getElementById('decode-preview-canvas'),
+      uploadedFileName: document.getElementById('uploaded-file-name'),
+      uploadedDecodeStatus: document.getElementById('uploaded-decode-status'),
+      btnClearImage: document.getElementById('btn-clear-image'),
+
+      decryptCipher: document.getElementById('decrypt-cipher'),
+      btnClearCipher: document.getElementById('btn-clear-cipher'),
+      decryptKey: document.getElementById('decrypt-key'),
+      btnToggleDecryptKey: document.getElementById('btn-toggle-decrypt-key'),
+      btnDecrypt: document.getElementById('btn-decrypt'),
+
+      decryptError: document.getElementById('decrypt-error'),
+      decryptErrorText: document.getElementById('decrypt-error-text'),
+      decryptResultArea: document.getElementById('decrypt-result-area'),
+      decryptOutput: document.getElementById('decrypt-output'),
+      btnCopyPlaintext: document.getElementById('btn-copy-plaintext'),
+      decryptUrlHint: document.getElementById('decrypt-url-hint'),
+      decryptUrlLink: document.getElementById('decrypt-url-link'),
+
+      toastContainer: document.getElementById('toast-container')
+    };
+
+    // =========================================================================
+    // 通用工具函式
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      const colorMap = {
+        success: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-500/20 border-rose-500/40 text-rose-200',
+        info: 'bg-cyan-500/20 border-cyan-500/40 text-cyan-200'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-sm font-medium transition-all duration-300 ${colorMap[type] || colorMap.info}`;
+      toast.textContent = message;
+      el.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function copyTextToClipboard(text, successMsg = '已複製到剪貼簿') {
+      if (!text) return;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch {
+        showToast('複製失敗，請手動選取複製', 'error');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function togglePasswordVisibility(inputEl, btnEl) {
+      const isPassword = inputEl.type === 'password';
+      inputEl.type = isPassword ? 'text' : 'password';
+      btnEl.innerHTML = `<i data-lucide="${isPassword ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+      lucide.createIcons();
+    }
+
+    function generateStrongKey(length = 20) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*_-';
+      const arr = new Uint32Array(length);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, (n) => chars[n % chars.length]).join('');
+    }
+
+    function bytesToBase64(bytes) {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+
+    function base64ToBytes(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+
+    function computeChecksum(bytes) {
+      let xor = 0;
+      for (let i = 0; i < bytes.length; i++) xor ^= bytes[i];
+      return xor & 0xff;
+    }
+
+    // =========================================================================
+    // Web Crypto API：PBKDF2 + AES-256-GCM
+    // =========================================================================
+    async function deriveAesKey(password, salt) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptToBytes(plainText, password) {
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
+      const iv = crypto.getRandomValues(new Uint8Array(IV_LENGTH));
+      const key = await deriveAesKey(password, salt);
+      const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plainText));
+
+      const combined = new Uint8Array(salt.length + iv.length + encrypted.byteLength);
+      combined.set(salt, 0);
+      combined.set(iv, salt.length);
+      combined.set(new Uint8Array(encrypted), salt.length + iv.length);
+      return combined;
+    }
+
+    async function decryptFromBytes(combined, password) {
+      if (combined.length <= SALT_LENGTH + IV_LENGTH) throw new Error('PAYLOAD_TOO_SHORT');
+      const salt = combined.slice(0, SALT_LENGTH);
+      const iv = combined.slice(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
+      const data = combined.slice(SALT_LENGTH + IV_LENGTH);
+      const key = await deriveAesKey(password, salt);
+      const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+      return new TextDecoder().decode(decrypted);
+    }
+
+    // =========================================================================
+    // 純正放射狀「沙沙專屬碼」編碼與繪製引擎
+    // 封裝格式：[2-byte 長度 (Big Endian)] + [1-byte XOR 校驗和] + [1-byte 環數] + [密文字節]
+    // 備註：直接將環數寫入第 4 byte 方便解碼端零誤差對齊環帶寬度
+    // =========================================================================
+    function buildRadialPacket(payloadBytes) {
+      const len = payloadBytes.length;
+      const packetHeaderLen = HEADER_BYTES + 1; // 4 bytes: lenHi, lenLo, checksum, ringCount
+      const totalBits = (packetHeaderLen + len) * 8;
+      const ringCount = Math.max(8, Math.ceil(totalBits / SECTORS_PER_RING));
+
+      const packet = new Uint8Array(packetHeaderLen + len);
+      packet[0] = (len >> 8) & 0xff;
+      packet[1] = len & 0xff;
+      packet[2] = computeChecksum(payloadBytes);
+      packet[3] = ringCount;
+      packet.set(payloadBytes, packetHeaderLen);
+      return { packet, ringCount };
+    }
+
+    function bytesToBits(bytes) {
+      const bits = [];
+      for (let i = 0; i < bytes.length; i++) {
+        for (let b = 7; b >= 0; b--) {
+          bits.push((bytes[i] >> b) & 1);
+        }
+      }
+      return bits;
+    }
+
+    function getRingGeometry(ringCount) {
+      const available = RING_END_MAX - RING_START_RADIUS;
+      const ringPitch = available / ringCount;
+      return { ringPitch, ringGap: Math.max(1.2, ringPitch * 0.14) };
+    }
+
+    function renderRadialCode(payloadBytes, themeKey = currentTheme) {
+      const theme = THEMES[themeKey] || THEMES['neon-cyan'];
+      const { packet, ringCount } = buildRadialPacket(payloadBytes);
+      const bits = bytesToBits(packet);
+
+      const canvas = el.radialCanvas;
+      canvas.width = CANVAS_SIZE;
+      canvas.height = CANVAS_SIZE;
+      const ctx = canvas.getContext('2d');
+
+      // 背景底色
+      ctx.fillStyle = theme.bg;
+      ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      // 背景微光同心圓裝飾
+      const radialGrad = ctx.createRadialGradient(CENTER, CENTER, 30, CENTER, CENTER, 430);
+      radialGrad.addColorStop(0, `${theme.glow}22`);
+      radialGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = radialGrad;
+      ctx.beginPath();
+      ctx.arc(CENTER, CENTER, 430, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 第 0 圈（最內側）用來編碼 ringCount (8-bit 重複 6 次供解碼器無須猜測環數即可讀取)
+      const { ringPitch, ringGap } = getRingGeometry(ringCount);
+      const sectorAngle = (Math.PI * 2) / SECTORS_PER_RING;
+      const startAngleOffset = -Math.PI / 2; // 12 點鐘方向為 0 號扇區起點
+
+      // 繪製資料環帶
+      for (let r = 0; r < ringCount; r++) {
+        const innerR = RING_START_RADIUS + r * ringPitch + ringGap / 2;
+        const outerR = RING_START_RADIUS + (r + 1) * ringPitch - ringGap / 2;
+
+        for (let s = 0; s < SECTORS_PER_RING; s++) {
+          const bitIdx = r * SECTORS_PER_RING + s;
+          const bit = bitIdx < bits.length ? bits[bitIdx] : ((r + s) % 2); // 填充剩餘格位避免單調
+
+          const a0 = startAngleOffset + s * sectorAngle + 0.008;
+          const a1 = startAngleOffset + (s + 1) * sectorAngle - 0.008;
+
+          ctx.beginPath();
+          ctx.arc(CENTER, CENTER, outerR, a0, a1, false);
+          ctx.arc(CENTER, CENTER, innerR, a1, a0, true);
+          ctx.closePath();
+
+          ctx.fillStyle = bit === 1 ? theme.bit1 : theme.bit0;
+          ctx.fill();
+        }
+      }
+
+      // 外圍細框環
+      ctx.beginPath();
+      ctx.arc(CENTER, CENTER, RING_END_MAX + 12, 0, Math.PI * 2);
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.65;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // 12 點鐘方向醒目校準楔形標記（解碼同步參考）
+      ctx.save();
+      ctx.translate(CENTER, CENTER);
+      ctx.beginPath();
+      ctx.moveTo(0, -RING_END_MAX - 16);
+      ctx.lineTo(-14, -RING_END_MAX - 34);
+      ctx.lineTo(14, -RING_END_MAX - 34);
+      ctx.closePath();
+      ctx.fillStyle = theme.accent;
+      ctx.fill();
+      ctx.restore();
+
+      // 中心同心圓定位靶（Core Finder）
+      ctx.beginPath();
+      ctx.arc(CENTER, CENTER, 98, 0, Math.PI * 2);
+      ctx.fillStyle = theme.bg;
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = theme.bit1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(CENTER, CENTER, 62, 0, Math.PI * 2);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = theme.accent;
+      ctx.stroke();
+
+      // 中心實心圓核心 + 12點鐘方向缺口指針
+      ctx.beginPath();
+      ctx.arc(CENTER, CENTER, 30, 0, Math.PI * 2);
+      ctx.fillStyle = theme.bit1;
+      ctx.fill();
+
+      // 中心標籤文字
+      ctx.fillStyle = theme.bg;
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SASHA', CENTER, CENTER);
+
+      // 內圈 8-bit 環數元資料條（固定半徑 104~124，讓解碼器先讀出 ringCount）
+      const metaInnerR = 106;
+      const metaOuterR = 124;
+      const metaBits = [];
+      for (let b = 7; b >= 0; b--) metaBits.push((ringCount >> b) & 1);
+      for (let s = 0; s < SECTORS_PER_RING; s++) {
+        const bit = metaBits[s % 8];
+        const a0 = startAngleOffset + s * sectorAngle + 0.01;
+        const a1 = startAngleOffset + (s + 1) * sectorAngle - 0.01;
+        ctx.beginPath();
+        ctx.arc(CENTER, CENTER, metaOuterR, a0, a1, false);
+        ctx.arc(CENTER, CENTER, metaInnerR, a1, a0, true);
+        ctx.closePath();
+        ctx.fillStyle = bit === 1 ? theme.bit1 : theme.bit0;
+        ctx.fill();
+      }
+
+      el.radialStats.textContent = `共 ${ringCount} 圈環帶 · 每圈 ${SECTORS_PER_RING} 扇區 · 封裝 ${payloadBytes.length} Bytes`;
+    }
+
+    // =========================================================================
+    // 純正放射狀「沙沙專屬碼」圖片解碼引擎
+    // =========================================================================
+    function getPixelLuminance(imgData, width, x, y) {
+      const ix = Math.max(0, Math.min(width - 1, Math.round(x)));
+      const iy = Math.max(0, Math.min(imgData.height - 1, Math.round(y)));
+      const idx = (iy * width + ix) * 4;
+      const r = imgData.data[idx];
+      const g = imgData.data[idx + 1];
+      const b = imgData.data[idx + 2];
+      return 0.299 * r + 0.587 * g + 0.114 * b;
+    }
+
+    function decodeRadialImage(img) {
+      // 將上傳的圖片縮放到標準 900x900 取樣座標系
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = CANVAS_SIZE;
+      sampleCanvas.height = CANVAS_SIZE;
+      const ctx = sampleCanvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      const imgData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      // 同時繪製到縮圖預覽
+      const pCanvas = el.decodePreviewCanvas;
+      pCanvas.width = 128;
+      pCanvas.height = 128;
+      pCanvas.getContext('2d').drawImage(img, 0, 0, 128, 128);
+
+      const sectorAngle = (Math.PI * 2) / SECTORS_PER_RING;
+      const startAngleOffset = -Math.PI / 2;
+
+      // 1. 讀取內圈 meta (106~124) 亮度並自動計算動態門檻
+      const metaRadius = (106 + 124) / 2;
+      const metaLums = [];
+      for (let s = 0; s < SECTORS_PER_RING; s++) {
+        const angle = startAngleOffset + (s + 0.5) * sectorAngle;
+        const x = CENTER + Math.cos(angle) * metaRadius;
+        const y = CENTER + Math.sin(angle) * metaRadius;
+        metaLums.push(getPixelLuminance(imgData, CANVAS_SIZE, x, y));
+      }
+      const metaMin = Math.min(...metaLums);
+      const metaMax = Math.max(...metaLums);
+      const metaThreshold = (metaMin + metaMax) / 2;
+
+      // 6 次重複多數決還原 8-bit ringCount
+      let ringCount = 0;
+      for (let b = 0; b < 8; b++) {
+        let ones = 0;
+        for (let rep = 0; rep < 6; rep++) {
+          if (metaLums[rep * 8 + b] > metaThreshold) ones++;
+        }
+        ringCount = (ringCount << 1) | (ones >= 3 ? 1 : 0);
+      }
+
+      if (ringCount < 8 || ringCount > 64) {
+        throw new Error('INVALID_RADIAL_META');
+      }
+
+      // 2. 依據讀出的 ringCount 計算環帶幾何並取樣所有位元
+      const { ringPitch } = getRingGeometry(ringCount);
+      const sampleLums = [];
+      for (let r = 0; r < ringCount; r++) {
+        const rad = RING_START_RADIUS + (r + 0.5) * ringPitch;
+        for (let s = 0; s < SECTORS_PER_RING; s++) {
+          const angle = startAngleOffset + (s + 0.5) * sectorAngle;
+          const x = CENTER + Math.cos(angle) * rad;
+          const y = CENTER + Math.sin(angle) * rad;
+          sampleLums.push(getPixelLuminance(imgData, CANVAS_SIZE, x, y));
+        }
+      }
+      const dataMin = Math.min(...sampleLums);
+      const dataMax = Math.max(...sampleLums);
+      const threshold = (dataMin + dataMax) / 2;
+
+      const bits = sampleLums.map((l) => (l > threshold ? 1 : 0));
+      const byteCount = Math.floor(bits.length / 8);
+      const allBytes = new Uint8Array(byteCount);
+      for (let i = 0; i < byteCount; i++) {
+        let val = 0;
+        for (let b = 0; b < 8; b++) {
+          val = (val << 1) | bits[i * 8 + b];
+        }
+        allBytes[i] = val;
+      }
+
+      const payloadLen = (allBytes[0] << 8) | allBytes[1];
+      const expectedChecksum = allBytes[2];
+      const packetHeaderLen = HEADER_BYTES + 1;
+
+      if (payloadLen <= 0 || packetHeaderLen + payloadLen > allBytes.length) {
+        throw new Error('INVALID_RADIAL_LENGTH');
+      }
+
+      const payload = allBytes.slice(packetHeaderLen, packetHeaderLen + payloadLen);
+      const actualChecksum = computeChecksum(payload);
+      if (actualChecksum !== expectedChecksum) {
+        throw new Error('CHECKSUM_MISMATCH');
+      }
+
+      return payload;
+    }
+
+    // =========================================================================
+    // 事件綁定：分頁、主題、加密、下載、複製、上傳解碼、解密
+    // =========================================================================
+    function switchTab(tab) {
+      const isEncrypt = tab === 'encrypt';
+      el.panelEncrypt.classList.toggle('hidden', !isEncrypt);
+      el.panelDecrypt.classList.toggle('hidden', isEncrypt);
+
+      if (isEncrypt) {
+        stopCameraStream();
+      }
+
+      el.tabEncrypt.setAttribute('aria-selected', String(isEncrypt));
+      el.tabDecrypt.setAttribute('aria-selected', String(!isEncrypt));
+
+      el.tabEncrypt.className = isEncrypt
+        ? 'flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-sm sm:text-base font-semibold transition-all duration-200 bg-cyan-600 text-white shadow-lg shadow-cyan-900/40'
+        : 'flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-sm sm:text-base font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/60';
+
+      el.tabDecrypt.className = !isEncrypt
+        ? 'flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-sm sm:text-base font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-lg shadow-indigo-900/40'
+        : 'flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-sm sm:text-base font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/60';
+    }
+
+    el.tabEncrypt.addEventListener('click', () => switchTab('encrypt'));
+    el.tabDecrypt.addEventListener('click', () => switchTab('decrypt'));
+
+    // =========================================================================
+    // 解密模式切換與即時相機掃描邏輯
+    // =========================================================================
+    function switchDecryptMode(mode) {
+      currentDecryptMode = mode;
+      const isCamera = mode === 'camera';
+      const isUpload = mode === 'upload';
+      const isPaste = mode === 'paste';
+
+      el.decryptModeCamera.classList.toggle('hidden', !isCamera);
+      el.decryptModeUpload.classList.toggle('hidden', !isUpload);
+      el.decryptModePaste.classList.toggle('hidden', !isPaste);
+
+      const activeClass = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cyan-600 text-white shadow-md shadow-cyan-900/40';
+      const inactiveClass = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/60';
+
+      el.btnModeCamera.className = isCamera ? activeClass : inactiveClass;
+      el.btnModeUpload.className = isUpload ? activeClass : inactiveClass;
+      el.btnModePaste.className = isPaste ? activeClass : inactiveClass;
+
+      if (!isCamera) {
+        stopCameraStream();
+      }
+    }
+
+    function showCameraMessage(msg, type = 'warning') {
+      el.cameraMessageText.textContent = msg;
+      el.cameraMessage.classList.remove('hidden');
+      if (type === 'error') {
+        el.cameraMessage.className = 'rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3.5 text-xs sm:text-sm text-rose-200 flex items-start gap-2.5';
+      } else if (type === 'success') {
+        el.cameraMessage.className = 'rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-3.5 text-xs sm:text-sm text-emerald-200 flex items-start gap-2.5';
+      } else {
+        el.cameraMessage.className = 'rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs sm:text-sm text-amber-200 flex items-start gap-2.5';
+      }
+    }
+
+    function hideCameraMessage() {
+      el.cameraMessage.classList.add('hidden');
+    }
+
+    function stopCameraStream() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+      }
+      el.cameraVideo.srcObject = null;
+      el.cameraVideo.classList.add('hidden');
+      el.cameraPlaceholder.classList.remove('hidden');
+      el.cameraStatusBadge.textContent = '相機未開啟';
+      el.cameraStatusBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+      el.btnToggleCameraText.textContent = '開啟相機';
+      el.btnToggleCamera.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+      el.btnToggleCamera.classList.add('bg-cyan-600', 'hover:bg-cyan-500');
+      el.btnSwitchCamera.disabled = true;
+      el.btnCaptureDecode.disabled = true;
+    }
+
+    async function startCameraStream() {
+      hideCameraMessage();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraMessage('您的瀏覽器不支援相機存取，請改用 HTTPS 連線或使用「上傳圖片解析」。', 'error');
+        return;
+      }
+      stopCameraStream();
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacingMode }
+        });
+        el.cameraVideo.srcObject = cameraStream;
+        await el.cameraVideo.play();
+        el.cameraVideo.classList.remove('hidden');
+        el.cameraPlaceholder.classList.add('hidden');
+        const label = currentFacingMode === 'environment' ? '後置鏡頭運作中' : '前置鏡頭運作中';
+        el.cameraStatusBadge.textContent = label;
+        el.cameraStatusBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        el.btnToggleCameraText.textContent = '關閉相機';
+        el.btnToggleCamera.classList.remove('bg-cyan-600', 'hover:bg-cyan-500');
+        el.btnToggleCamera.classList.add('bg-rose-600', 'hover:bg-rose-500');
+        el.btnSwitchCamera.disabled = false;
+        el.btnCaptureDecode.disabled = false;
+      } catch (err) {
+        console.error(err);
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          showCameraMessage('無法開啟相機：您已拒絕相機權限，請至瀏覽器設定允許後再試。', 'error');
+        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+          showCameraMessage('找不到可用的相機裝置，請改用「上傳圖片解析」。', 'error');
+        } else {
+          showCameraMessage('開啟相機時發生錯誤，請確認裝置沒有其他程式佔用鏡頭。', 'error');
+        }
+      }
+    }
+
+    el.btnModeCamera.addEventListener('click', () => switchDecryptMode('camera'));
+    el.btnModeUpload.addEventListener('click', () => switchDecryptMode('upload'));
+    el.btnModePaste.addEventListener('click', () => switchDecryptMode('paste'));
+
+    el.btnToggleCamera.addEventListener('click', () => {
+      if (cameraStream) {
+        stopCameraStream();
+      } else {
+        startCameraStream();
+      }
+    });
+
+    el.btnSwitchCamera.addEventListener('click', () => {
+      currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+      if (cameraStream) {
+        startCameraStream();
+      }
+    });
+
+    el.btnCaptureDecode.addEventListener('click', () => {
+      if (!cameraStream || !el.cameraVideo.videoWidth || !el.cameraVideo.videoHeight) {
+        showCameraMessage('相機畫面尚未就緒，請稍候再試。', 'warning');
+        return;
+      }
+      const vw = el.cameraVideo.videoWidth;
+      const vh = el.cameraVideo.videoHeight;
+      const cropSize = Math.min(vw, vh);
+      const sx = (vw - cropSize) / 2;
+      const sy = (vh - cropSize) / 2;
+
+      const offscreen = document.createElement('canvas');
+      offscreen.width = CANVAS_SIZE;
+      offscreen.height = CANVAS_SIZE;
+      const ctx = offscreen.getContext('2d');
+      ctx.drawImage(el.cameraVideo, sx, sy, cropSize, cropSize, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      try {
+        const payload = decodeRadialImage(offscreen);
+        const cipherStr = CIPHER_PREFIX + bytesToBase64(payload);
+        el.decryptCipher.value = cipherStr;
+        showCameraMessage(`成功擷取並解析放射狀專屬碼（${payload.length} Bytes）！`, 'success');
+        showToast('鏡頭掃描解析成功！', 'success');
+
+        if (el.decryptKey.value) {
+          el.btnDecrypt.click();
+        } else {
+          el.decryptKey.focus();
+        }
+      } catch (err) {
+        console.error(err);
+        showCameraMessage('解析失敗：請將放射狀圖騰對準圓形虛線框、避免反光模糊，並保持 12 點鐘方向三角標記朝上。', 'error');
+        showToast('未能辨識放射狀專屬碼，請調整距離與光線重試', 'error');
+      }
+    });
+
+    el.encryptMessage.addEventListener('input', () => {
+      el.messageCharCount.textContent = `${el.encryptMessage.value.length} 字元`;
+    });
+
+    el.btnToggleEncryptKey.addEventListener('click', () => {
+      togglePasswordVisibility(el.encryptKey, el.btnToggleEncryptKey);
+    });
+
+    el.btnToggleDecryptKey.addEventListener('click', () => {
+      togglePasswordVisibility(el.decryptKey, el.btnToggleDecryptKey);
+    });
+
+    el.btnGenerateKey.addEventListener('click', () => {
+      const strongKey = generateStrongKey(20);
+      el.encryptKey.value = strongKey;
+      if (el.encryptKey.type === 'password') {
+        togglePasswordVisibility(el.encryptKey, el.btnToggleEncryptKey);
+      }
+      copyTextToClipboard(strongKey, '已產生強密鑰並自動複製');
+    });
+
+    // 配色主題切換
+    el.themeGroup.querySelectorAll('.theme-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentTheme = btn.dataset.theme;
+        el.themeGroup.querySelectorAll('.theme-btn').forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? 'theme-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold border border-cyan-400 bg-cyan-500/15 text-cyan-200 transition'
+            : 'theme-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-500/50 transition';
+        });
+        if (lastCipherBytes) {
+          renderRadialCode(lastCipherBytes, currentTheme);
+        }
+      });
+    });
+
+    // 生成放射狀專屬碼
+    el.btnEncrypt.addEventListener('click', async () => {
+      const msg = el.encryptMessage.value.trim();
+      const key = el.encryptKey.value;
+
+      if (!msg) {
+        showToast('請先輸入要加密的秘密訊息', 'error');
+        el.encryptMessage.focus();
+        return;
+      }
+      if (!key) {
+        showToast('請輸入或產生專屬密鑰', 'error');
+        el.encryptKey.focus();
+        return;
+      }
+
+      try {
+        el.btnEncrypt.disabled = true;
+        lastCipherBytes = await encryptToBytes(msg, key);
+        lastCipherText = CIPHER_PREFIX + bytesToBase64(lastCipherBytes);
+
+        renderRadialCode(lastCipherBytes, currentTheme);
+        el.cipherPreview.value = lastCipherText;
+        el.encryptResultArea.classList.remove('hidden');
+        el.encryptResultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showToast('放射狀專屬碼生成完成！', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('加密失敗，請確認瀏覽器支援 Web Crypto API', 'error');
+      } finally {
+        el.btnEncrypt.disabled = false;
+      }
+    });
+
+    el.btnDownloadPng.addEventListener('click', () => {
+      if (!lastCipherBytes) {
+        showToast('請先生成放射狀專屬碼', 'error');
+        return;
+      }
+      const link = document.createElement('a');
+      link.download = `sasha-radial-${currentTheme}-${Date.now()}.png`;
+      link.href = el.radialCanvas.toDataURL('image/png');
+      link.click();
+      showToast('已下載高解析度 PNG 圖片', 'success');
+    });
+
+    el.btnCopyCipher.addEventListener('click', () => {
+      copyTextToClipboard(lastCipherText, '已複製備用密文');
+    });
+
+    // 上傳／拖曳圖片解析
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('請選擇有效的 PNG / JPG 圖片檔案', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          el.uploadedPreviewBox.classList.remove('hidden');
+          el.uploadedFileName.textContent = file.name;
+          try {
+            const payload = decodeRadialImage(img);
+            const cipherStr = CIPHER_PREFIX + bytesToBase64(payload);
+            el.decryptCipher.value = cipherStr;
+            el.uploadedDecodeStatus.textContent = `解析成功（還原 ${payload.length} Bytes 密文），請輸入密鑰解密`;
+            el.uploadedDecodeStatus.className = 'text-xs text-emerald-300 mt-0.5';
+            showToast('放射狀圖騰辨識成功！', 'success');
+            el.decryptKey.focus();
+          } catch (err) {
+            console.error(err);
+            el.uploadedDecodeStatus.textContent = '圖片無法辨識或非沙沙放射狀專屬碼格式（請使用原圖 PNG）';
+            el.uploadedDecodeStatus.className = 'text-xs text-rose-300 mt-0.5';
+            showToast('圖片解析失敗，請確認上傳的是未裁切的高清原圖', 'error');
+          }
+        };
+        img.onerror = () => showToast('圖片讀取失敗', 'error');
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    el.dropZone.addEventListener('click', () => el.radialFileInput.click());
+    el.radialFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) handleImageFile(file);
+      e.target.value = '';
+    });
+    el.dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      el.dropZone.classList.add('border-cyan-400', 'bg-cyan-500/10');
+    });
+    el.dropZone.addEventListener('dragleave', () => {
+      el.dropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+    });
+    el.dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.dropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleImageFile(file);
+    });
+
+    el.btnClearImage.addEventListener('click', () => {
+      el.uploadedPreviewBox.classList.add('hidden');
+      el.radialFileInput.value = '';
+    });
+
+    el.btnClearCipher.addEventListener('click', () => {
+      el.decryptCipher.value = '';
+      el.decryptError.classList.add('hidden');
+      el.decryptResultArea.classList.add('hidden');
+    });
+
+    function showDecryptError(msg) {
+      el.decryptResultArea.classList.add('hidden');
+      el.decryptErrorText.textContent = msg;
+      el.decryptError.classList.remove('hidden');
+    }
+
+    function extractSafeUrl(text) {
+      try {
+        const u = new URL(text.trim());
+        return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    // 執行解密
+    el.btnDecrypt.addEventListener('click', async () => {
+      const cipher = el.decryptCipher.value.trim();
+      const key = el.decryptKey.value;
+
+      el.decryptError.classList.add('hidden');
+      el.decryptResultArea.classList.add('hidden');
+
+      if (!cipher) {
+        showDecryptError('請先上傳放射狀專屬碼圖片，或貼上 SASHA: 備用密文。');
+        return;
+      }
+      if (!key) {
+        showDecryptError('請輸入專屬密鑰 / 密碼後再進行解密。');
+        el.decryptKey.focus();
+        return;
+      }
+      if (!cipher.startsWith(CIPHER_PREFIX)) {
+        showDecryptError('密文格式錯誤：內容缺少 SASHA: 前綴，並非沙沙隱藏式專屬碼格式。');
+        return;
+      }
+
+      try {
+        el.btnDecrypt.disabled = true;
+        const payloadBytes = base64ToBytes(cipher.slice(CIPHER_PREFIX.length).trim());
+        const plainText = await decryptFromBytes(payloadBytes, key);
+        el.decryptOutput.textContent = plainText;
+
+        const safeUrl = extractSafeUrl(plainText);
+        if (safeUrl) {
+          el.decryptUrlLink.href = safeUrl;
+          el.decryptUrlHint.classList.remove('hidden');
+        } else {
+          el.decryptUrlHint.classList.add('hidden');
+        }
+
+        el.decryptResultArea.classList.remove('hidden');
+        el.decryptResultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showToast('解密成功！', 'success');
+      } catch (err) {
+        console.error(err);
+        showDecryptError('解密失敗：專屬密鑰錯誤，或密文內容不完整／已遭竄改。');
+      } finally {
+        el.btnDecrypt.disabled = false;
+      }
+    });
+
+    el.btnCopyPlaintext.addEventListener('click', () => {
+      copyTextToClipboard(el.decryptOutput.textContent, '已複製解密後的原始內容');
+    });
+
+    // 初始化圖示
+    lucide.createIcons();
+  </script>
+</body>
+</html>
