@@ -281,7 +281,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-sm font-medium text-slate-200 flex items-center gap-2">
                 <i data-lucide="scan" class="w-4 h-4 text-cyan-400"></i>
-                對準放射狀圖騰與 12 點鐘方向三角標記
+                自動掃描中，無需精準對框（12點鐘標記朝上）
               </span>
               <span id="camera-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
                 相機未開啟
@@ -303,15 +303,15 @@
                 <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-300">
                   <i data-lucide="camera" class="w-8 h-8"></i>
                 </div>
-                <p class="text-sm font-medium text-slate-200">點擊下方「開啟相機」開始掃描</p>
-                <p class="text-xs text-slate-500">請將放射狀專屬碼置於圓形虛線框內，並讓頂部三角標記朝上（12 點鐘方向）</p>
+                <p class="text-sm font-medium text-slate-200">點擊下方「開啟相機」自動開始掃描</p>
+                <p class="text-xs text-slate-500">將放射狀專屬碼入鏡即可自動偵測與解析，免對死框，距離遠近皆會自動搜尋</p>
               </div>
 
-              <!-- SVG 準星引導層 -->
+              <!-- 淡化輔助參考圈 (僅作為方向參考) -->
               <svg
                 id="camera-reticle"
                 viewBox="0 0 900 900"
-                class="pointer-events-none absolute inset-0 w-full h-full"
+                class="pointer-events-none absolute inset-0 w-full h-full opacity-45"
                 aria-hidden="true"
               >
                 <defs>
@@ -323,28 +323,15 @@
                     </feMerge>
                   </filter>
                 </defs>
-                <!-- 外圍資料環帶引導虛線圈 (對應 RING_END_MAX = 416) -->
                 <circle
                   cx="450"
                   cy="450"
                   r="416"
                   fill="none"
-                  stroke="rgba(34, 211, 238, 0.85)"
-                  stroke-width="4"
-                  stroke-dasharray="16 12"
-                  filter="url(#reticle-glow)"
-                />
-                <!-- 內圈定位靶引導圈 (對應中心 98) -->
-                <circle
-                  cx="450"
-                  cy="450"
-                  r="98"
-                  fill="none"
-                  stroke="rgba(34, 211, 238, 0.55)"
+                  stroke="rgba(34, 211, 238, 0.7)"
                   stroke-width="3"
-                  stroke-dasharray="8 8"
+                  stroke-dasharray="16 14"
                 />
-                <!-- 12 點鐘方向三角校準缺口 -->
                 <polygon
                   points="450,34 434,12 466,12"
                   fill="#22d3ee"
@@ -360,20 +347,28 @@
             </div>
 
             <!-- 相機控制按鈕 -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <button
                 id="btn-toggle-camera"
                 type="button"
-                class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition"
+                class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition"
               >
                 <i data-lucide="video" class="w-4 h-4"></i>
                 <span id="btn-toggle-camera-text">開啟相機</span>
               </button>
               <button
+                id="btn-auto-scan-toggle"
+                type="button"
+                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-medium bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/30 transition"
+              >
+                <i data-lucide="radar" class="w-4 h-4"></i>
+                <span id="btn-auto-scan-text">自動掃描: 開</span>
+              </button>
+              <button
                 id="btn-switch-camera"
                 type="button"
                 disabled
-                class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-100 border border-slate-700 transition"
+                class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-100 border border-slate-700 transition"
               >
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 <span>切換鏡頭</span>
@@ -382,10 +377,10 @@
                 id="btn-capture-decode"
                 type="button"
                 disabled
-                class="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition"
+                class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition"
               >
                 <i data-lucide="aperture" class="w-4 h-4"></i>
-                <span>擷取並解讀</span>
+                <span>手動擷取</span>
               </button>
             </div>
           </div>
@@ -409,7 +404,7 @@
                   <i data-lucide="upload-cloud" class="w-6 h-6"></i>
                 </div>
                 <p class="text-sm font-medium text-slate-200">點擊選擇或拖曳「沙沙放射狀專屬碼」圖片至此</p>
-                <p class="text-xs text-slate-500">系統將從中心點自動取樣各圈扇區亮度並還原密文</p>
+                <p class="text-xs text-slate-500">系統將自動偵測位置與比例，取樣各圈扇區亮度並還原密文</p>
               </div>
             </div>
 
@@ -599,6 +594,11 @@
     let currentFacingMode = 'environment';
     let currentDecryptMode = 'camera';
 
+    // 自動掃描狀態
+    let autoScanEnabled = true;
+    let autoScanTimer = null;
+    let isDecodingFrame = false;
+
     // =========================================================================
     // DOM 元素參考
     // =========================================================================
@@ -637,6 +637,8 @@
       cameraMessageText: document.getElementById('camera-message-text'),
       btnToggleCamera: document.getElementById('btn-toggle-camera'),
       btnToggleCameraText: document.getElementById('btn-toggle-camera-text'),
+      btnAutoScanToggle: document.getElementById('btn-auto-scan-toggle'),
+      btnAutoScanText: document.getElementById('btn-auto-scan-text'),
       btnSwitchCamera: document.getElementById('btn-switch-camera'),
       btnCaptureDecode: document.getElementById('btn-capture-decode'),
 
@@ -777,12 +779,10 @@
 
     // =========================================================================
     // 純正放射狀「沙沙專屬碼」編碼與繪製引擎
-    // 封裝格式：[2-byte 長度 (Big Endian)] + [1-byte XOR 校驗和] + [1-byte 環數] + [密文字節]
-    // 備註：直接將環數寫入第 4 byte 方便解碼端零誤差對齊環帶寬度
     // =========================================================================
     function buildRadialPacket(payloadBytes) {
       const len = payloadBytes.length;
-      const packetHeaderLen = HEADER_BYTES + 1; // 4 bytes: lenHi, lenLo, checksum, ringCount
+      const packetHeaderLen = HEADER_BYTES + 1;
       const totalBits = (packetHeaderLen + len) * 8;
       const ringCount = Math.max(8, Math.ceil(totalBits / SECTORS_PER_RING));
 
@@ -821,11 +821,9 @@
       canvas.height = CANVAS_SIZE;
       const ctx = canvas.getContext('2d');
 
-      // 背景底色
       ctx.fillStyle = theme.bg;
       ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-      // 背景微光同心圓裝飾
       const radialGrad = ctx.createRadialGradient(CENTER, CENTER, 30, CENTER, CENTER, 430);
       radialGrad.addColorStop(0, `${theme.glow}22`);
       radialGrad.addColorStop(1, 'transparent');
@@ -834,19 +832,17 @@
       ctx.arc(CENTER, CENTER, 430, 0, Math.PI * 2);
       ctx.fill();
 
-      // 第 0 圈（最內側）用來編碼 ringCount (8-bit 重複 6 次供解碼器無須猜測環數即可讀取)
       const { ringPitch, ringGap } = getRingGeometry(ringCount);
       const sectorAngle = (Math.PI * 2) / SECTORS_PER_RING;
-      const startAngleOffset = -Math.PI / 2; // 12 點鐘方向為 0 號扇區起點
+      const startAngleOffset = -Math.PI / 2;
 
-      // 繪製資料環帶
       for (let r = 0; r < ringCount; r++) {
         const innerR = RING_START_RADIUS + r * ringPitch + ringGap / 2;
         const outerR = RING_START_RADIUS + (r + 1) * ringPitch - ringGap / 2;
 
         for (let s = 0; s < SECTORS_PER_RING; s++) {
           const bitIdx = r * SECTORS_PER_RING + s;
-          const bit = bitIdx < bits.length ? bits[bitIdx] : ((r + s) % 2); // 填充剩餘格位避免單調
+          const bit = bitIdx < bits.length ? bits[bitIdx] : ((r + s) % 2);
 
           const a0 = startAngleOffset + s * sectorAngle + 0.008;
           const a1 = startAngleOffset + (s + 1) * sectorAngle - 0.008;
@@ -861,7 +857,6 @@
         }
       }
 
-      // 外圍細框環
       ctx.beginPath();
       ctx.arc(CENTER, CENTER, RING_END_MAX + 12, 0, Math.PI * 2);
       ctx.strokeStyle = theme.accent;
@@ -870,7 +865,6 @@
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      // 12 點鐘方向醒目校準楔形標記（解碼同步參考）
       ctx.save();
       ctx.translate(CENTER, CENTER);
       ctx.beginPath();
@@ -882,7 +876,6 @@
       ctx.fill();
       ctx.restore();
 
-      // 中心同心圓定位靶（Core Finder）
       ctx.beginPath();
       ctx.arc(CENTER, CENTER, 98, 0, Math.PI * 2);
       ctx.fillStyle = theme.bg;
@@ -897,20 +890,17 @@
       ctx.strokeStyle = theme.accent;
       ctx.stroke();
 
-      // 中心實心圓核心 + 12點鐘方向缺口指針
       ctx.beginPath();
       ctx.arc(CENTER, CENTER, 30, 0, Math.PI * 2);
       ctx.fillStyle = theme.bit1;
       ctx.fill();
 
-      // 中心標籤文字
       ctx.fillStyle = theme.bg;
       ctx.font = 'bold 14px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('SASHA', CENTER, CENTER);
 
-      // 內圈 8-bit 環數元資料條（固定半徑 104~124，讓解碼器先讀出 ringCount）
       const metaInnerR = 106;
       const metaOuterR = 124;
       const metaBits = [];
@@ -931,47 +921,33 @@
     }
 
     // =========================================================================
-    // 純正放射狀「沙沙專屬碼」圖片解碼引擎
+    // 純正放射狀「沙沙專屬碼」解碼引擎（支援免對框多尺度與微偏移自動搜尋）
     // =========================================================================
     function getPixelLuminance(imgData, width, x, y) {
       const ix = Math.max(0, Math.min(width - 1, Math.round(x)));
       const iy = Math.max(0, Math.min(imgData.height - 1, Math.round(y)));
       const idx = (iy * width + ix) * 4;
-      const r = imgData.data[idx];
-      const g = imgData.data[idx + 1];
-      const b = imgData.data[idx + 2];
-      return 0.299 * r + 0.587 * g + 0.114 * b;
+      return 0.299 * imgData.data[idx] + 0.587 * imgData.data[idx + 1] + 0.114 * imgData.data[idx + 2];
     }
 
-    function decodeRadialImage(img) {
-      // 將上傳的圖片縮放到標準 900x900 取樣座標系
-      const sampleCanvas = document.createElement('canvas');
-      sampleCanvas.width = CANVAS_SIZE;
-      sampleCanvas.height = CANVAS_SIZE;
-      const ctx = sampleCanvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-      const imgData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-
-      // 同時繪製到縮圖預覽
-      const pCanvas = el.decodePreviewCanvas;
-      pCanvas.width = 128;
-      pCanvas.height = 128;
-      pCanvas.getContext('2d').drawImage(img, 0, 0, 128, 128);
-
+    function decodeRadialFromImageData(imgData, width, centerX = CENTER, centerY = CENTER, scale = 1.0) {
       const sectorAngle = (Math.PI * 2) / SECTORS_PER_RING;
       const startAngleOffset = -Math.PI / 2;
 
       // 1. 讀取內圈 meta (106~124) 亮度並自動計算動態門檻
-      const metaRadius = (106 + 124) / 2;
+      const metaRadius = ((106 + 124) / 2) * scale;
       const metaLums = [];
       for (let s = 0; s < SECTORS_PER_RING; s++) {
         const angle = startAngleOffset + (s + 0.5) * sectorAngle;
-        const x = CENTER + Math.cos(angle) * metaRadius;
-        const y = CENTER + Math.sin(angle) * metaRadius;
-        metaLums.push(getPixelLuminance(imgData, CANVAS_SIZE, x, y));
+        const x = centerX + Math.cos(angle) * metaRadius;
+        const y = centerY + Math.sin(angle) * metaRadius;
+        metaLums.push(getPixelLuminance(imgData, width, x, y));
       }
       const metaMin = Math.min(...metaLums);
       const metaMax = Math.max(...metaLums);
+      if (metaMax - metaMin < 20) {
+        throw new Error('LOW_CONTRAST');
+      }
       const metaThreshold = (metaMin + metaMax) / 2;
 
       // 6 次重複多數決還原 8-bit ringCount
@@ -992,12 +968,12 @@
       const { ringPitch } = getRingGeometry(ringCount);
       const sampleLums = [];
       for (let r = 0; r < ringCount; r++) {
-        const rad = RING_START_RADIUS + (r + 0.5) * ringPitch;
+        const rad = (RING_START_RADIUS + (r + 0.5) * ringPitch) * scale;
         for (let s = 0; s < SECTORS_PER_RING; s++) {
           const angle = startAngleOffset + (s + 0.5) * sectorAngle;
-          const x = CENTER + Math.cos(angle) * rad;
-          const y = CENTER + Math.sin(angle) * rad;
-          sampleLums.push(getPixelLuminance(imgData, CANVAS_SIZE, x, y));
+          const x = centerX + Math.cos(angle) * rad;
+          const y = centerY + Math.sin(angle) * rad;
+          sampleLums.push(getPixelLuminance(imgData, width, x, y));
         }
       }
       const dataMin = Math.min(...sampleLums);
@@ -1024,12 +1000,57 @@
       }
 
       const payload = allBytes.slice(packetHeaderLen, packetHeaderLen + payloadLen);
-      const actualChecksum = computeChecksum(payload);
-      if (actualChecksum !== expectedChecksum) {
+      if (computeChecksum(payload) !== expectedChecksum) {
         throw new Error('CHECKSUM_MISMATCH');
       }
 
       return payload;
+    }
+
+    // 多尺度與偏移自動偵測（免死對框）
+    function autoDetectAndDecodeRadial(sourceCanvas, fastMode = false) {
+      const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+      const imgData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      // 1. 先試正中央 100% 比例（最快，對準上傳原圖或置中掃描）
+      try {
+        return decodeRadialFromImageData(imgData, CANVAS_SIZE, CENTER, CENTER, 1.0);
+      } catch {
+        // 繼續進行多尺度與位移搜尋
+      }
+
+      // 2. 嘗試不同縮放比例與中心微偏移
+      const scales = fastMode ? [0.85, 0.72] : [0.92, 0.85, 0.78, 0.70, 0.62];
+      const offsets = fastMode
+        ? [[0, 0], [-28, 0], [28, 0], [0, -28], [0, 28]]
+        : [[0, 0], [-30, 0], [30, 0], [0, -30], [0, 30], [-24, -24], [24, 24], [-24, 24], [24, -24]];
+
+      for (const s of scales) {
+        for (const [dx, dy] of offsets) {
+          try {
+            return decodeRadialFromImageData(imgData, CANVAS_SIZE, CENTER + dx, CENTER + dy, s);
+          } catch {
+            // 略過失敗組合，繼續嘗試
+          }
+        }
+      }
+
+      throw new Error('AUTO_DETECT_FAILED');
+    }
+
+    function decodeRadialImage(img) {
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = CANVAS_SIZE;
+      sampleCanvas.height = CANVAS_SIZE;
+      const ctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      const pCanvas = el.decodePreviewCanvas;
+      pCanvas.width = 128;
+      pCanvas.height = 128;
+      pCanvas.getContext('2d').drawImage(img, 0, 0, 128, 128);
+
+      return autoDetectAndDecodeRadial(sampleCanvas, false);
     }
 
     // =========================================================================
@@ -1060,7 +1081,7 @@
     el.tabDecrypt.addEventListener('click', () => switchTab('decrypt'));
 
     // =========================================================================
-    // 解密模式切換與即時相機掃描邏輯
+    // 解密模式切換與即時相機自動掃描邏輯
     // =========================================================================
     function switchDecryptMode(mode) {
       currentDecryptMode = mode;
@@ -1100,7 +1121,66 @@
       el.cameraMessage.classList.add('hidden');
     }
 
+    function stopAutoScanLoop() {
+      if (autoScanTimer) {
+        clearInterval(autoScanTimer);
+        autoScanTimer = null;
+      }
+    }
+
+    function captureVideoToCanvas() {
+      const vw = el.cameraVideo.videoWidth;
+      const vh = el.cameraVideo.videoHeight;
+      const cropSize = Math.min(vw, vh);
+      const sx = (vw - cropSize) / 2;
+      const sy = (vh - cropSize) / 2;
+
+      const offscreen = document.createElement('canvas');
+      offscreen.width = CANVAS_SIZE;
+      offscreen.height = CANVAS_SIZE;
+      const ctx = offscreen.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(el.cameraVideo, sx, sy, cropSize, cropSize, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      return offscreen;
+    }
+
+    function handleScanSuccess(payload, sourceLabel = '自動掃描') {
+      const cipherStr = CIPHER_PREFIX + bytesToBase64(payload);
+      el.decryptCipher.value = cipherStr;
+      showCameraMessage(`${sourceLabel}成功！已還原放射狀專屬碼（${payload.length} Bytes）`, 'success');
+      showToast(`${sourceLabel}解析成功！`, 'success');
+
+      if (el.decryptKey.value) {
+        el.btnDecrypt.click();
+      } else {
+        el.decryptKey.focus();
+      }
+    }
+
+    function startAutoScanLoop() {
+      stopAutoScanLoop();
+      if (!autoScanEnabled || !cameraStream) return;
+
+      autoScanTimer = setInterval(() => {
+        if (!cameraStream || !autoScanEnabled || isDecodingFrame) return;
+        if (!el.cameraVideo.videoWidth || !el.cameraVideo.videoHeight) return;
+
+        isDecodingFrame = true;
+        try {
+          const frameCanvas = captureVideoToCanvas();
+          const payload = autoDetectAndDecodeRadial(frameCanvas, true);
+          // 偵測成功後暫停自動掃描，避免重複觸發
+          stopAutoScanLoop();
+          handleScanSuccess(payload, '自動掃描');
+        } catch {
+          // 未偵測到有效專屬碼時靜默等待下一幀
+        } finally {
+          isDecodingFrame = false;
+        }
+      }, 220);
+    }
+
     function stopCameraStream() {
+      stopAutoScanLoop();
       if (cameraStream) {
         cameraStream.getTracks().forEach((track) => track.stop());
         cameraStream = null;
@@ -1133,13 +1213,17 @@
         el.cameraVideo.classList.remove('hidden');
         el.cameraPlaceholder.classList.add('hidden');
         const label = currentFacingMode === 'environment' ? '後置鏡頭運作中' : '前置鏡頭運作中';
-        el.cameraStatusBadge.textContent = label;
+        el.cameraStatusBadge.textContent = autoScanEnabled ? `${label} · 自動掃描` : label;
         el.cameraStatusBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
         el.btnToggleCameraText.textContent = '關閉相機';
         el.btnToggleCamera.classList.remove('bg-cyan-600', 'hover:bg-cyan-500');
         el.btnToggleCamera.classList.add('bg-rose-600', 'hover:bg-rose-500');
         el.btnSwitchCamera.disabled = false;
         el.btnCaptureDecode.disabled = false;
+
+        if (autoScanEnabled) {
+          startAutoScanLoop();
+        }
       } catch (err) {
         console.error(err);
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
@@ -1164,6 +1248,26 @@
       }
     });
 
+    el.btnAutoScanToggle.addEventListener('click', () => {
+      autoScanEnabled = !autoScanEnabled;
+      if (autoScanEnabled) {
+        el.btnAutoScanText.textContent = '自動掃描: 開';
+        el.btnAutoScanToggle.className = 'flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-medium bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/30 transition';
+        if (cameraStream) {
+          startAutoScanLoop();
+          const label = currentFacingMode === 'environment' ? '後置鏡頭運作中' : '前置鏡頭運作中';
+          el.cameraStatusBadge.textContent = `${label} · 自動掃描`;
+        }
+      } else {
+        el.btnAutoScanText.textContent = '自動掃描: 關';
+        el.btnAutoScanToggle.className = 'flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition';
+        stopAutoScanLoop();
+        if (cameraStream) {
+          el.cameraStatusBadge.textContent = currentFacingMode === 'environment' ? '後置鏡頭運作中' : '前置鏡頭運作中';
+        }
+      }
+    });
+
     el.btnSwitchCamera.addEventListener('click', () => {
       currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
       if (cameraStream) {
@@ -1176,33 +1280,13 @@
         showCameraMessage('相機畫面尚未就緒，請稍候再試。', 'warning');
         return;
       }
-      const vw = el.cameraVideo.videoWidth;
-      const vh = el.cameraVideo.videoHeight;
-      const cropSize = Math.min(vw, vh);
-      const sx = (vw - cropSize) / 2;
-      const sy = (vh - cropSize) / 2;
-
-      const offscreen = document.createElement('canvas');
-      offscreen.width = CANVAS_SIZE;
-      offscreen.height = CANVAS_SIZE;
-      const ctx = offscreen.getContext('2d');
-      ctx.drawImage(el.cameraVideo, sx, sy, cropSize, cropSize, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-
+      const offscreen = captureVideoToCanvas();
       try {
-        const payload = decodeRadialImage(offscreen);
-        const cipherStr = CIPHER_PREFIX + bytesToBase64(payload);
-        el.decryptCipher.value = cipherStr;
-        showCameraMessage(`成功擷取並解析放射狀專屬碼（${payload.length} Bytes）！`, 'success');
-        showToast('鏡頭掃描解析成功！', 'success');
-
-        if (el.decryptKey.value) {
-          el.btnDecrypt.click();
-        } else {
-          el.decryptKey.focus();
-        }
+        const payload = autoDetectAndDecodeRadial(offscreen, false);
+        handleScanSuccess(payload, '手動擷取');
       } catch (err) {
         console.error(err);
-        showCameraMessage('解析失敗：請將放射狀圖騰對準圓形虛線框、避免反光模糊，並保持 12 點鐘方向三角標記朝上。', 'error');
+        showCameraMessage('解析失敗：請保持圖騰清晰完整、避免反光，並讓 12 點鐘方向三角標記朝上。', 'error');
         showToast('未能辨識放射狀專屬碼，請調整距離與光線重試', 'error');
       }
     });
